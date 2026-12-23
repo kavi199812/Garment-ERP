@@ -47,7 +47,11 @@ class DemoDataSeeder extends Seeder
             $manager->forceFill(['pin_enabled' => true, 'login_pin' => Hash::make('5678')])->save();
         }
 
-        Auth::login($admin);
+        $loggedInBySeeder = false;
+        if (! Auth::check()) {
+            Auth::login($admin);
+            $loggedInBySeeder = true;
+        }
 
         // Update EmployeeRole default daily rates to realistic daily wages (LKR)
         $dailyRates = [
@@ -347,6 +351,8 @@ class DemoDataSeeder extends Seeder
             }
         }
 
-        Auth::logout();
+        if ($loggedInBySeeder) {
+            Auth::logout();
+        }
     }
 }

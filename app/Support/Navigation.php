@@ -49,6 +49,10 @@ class Navigation
     /** @return array<string, mixed>|null */
     private static function resolve(array $item, User $user): ?array
     {
+        if (isset($item['role']) && ! $user->hasRole($item['role'])) {
+            return null;
+        }
+
         if (isset($item['can'])) {
             $permissions = is_array($item['can']) ? $item['can'] : [$item['can']];
             if (! $user->canAny($permissions)) {

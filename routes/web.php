@@ -25,6 +25,7 @@ use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierDueReportController;
 use App\Http\Controllers\SupplierPaymentController;
+use App\Http\Controllers\SystemMaintenanceController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -260,6 +261,15 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('admin/audit-logs', [AuditLogController::class, 'index'])
         ->middleware('permission:audit_logs.view')
         ->name('audit-logs.index');
+
+    // Super Admin Only: Database & System Maintenance (no SSH required)
+    Route::prefix('admin/maintenance')->name('system.maintenance.')->middleware('role:Super Admin')->group(function () {
+        Route::get('/', [SystemMaintenanceController::class, 'index'])->name('index');
+        Route::post('/migrate', [SystemMaintenanceController::class, 'migrate'])->name('migrate');
+        Route::post('/seed', [SystemMaintenanceController::class, 'seed'])->name('seed');
+        Route::post('/seed-demo', [SystemMaintenanceController::class, 'seedDemo'])->name('seed-demo');
+        Route::post('/clear-cache', [SystemMaintenanceController::class, 'clearCache'])->name('clear-cache');
+    });
 });
 
 require __DIR__.'/auth.php';

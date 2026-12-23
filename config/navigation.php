@@ -81,6 +81,7 @@ return [
             ['label' => 'User Accounts', 'route' => 'users.index', 'active' => 'users.*', 'can' => 'users.manage'],
             ['label' => 'Roles & Permissions', 'route' => 'roles.index', 'active' => 'roles.*', 'can' => 'roles.manage'],
             ['label' => 'Audit Logs', 'route' => 'audit-logs.index', 'active' => 'audit-logs.*', 'can' => 'audit_logs.view'],
+            ['label' => 'DB & Maintenance', 'route' => 'system.maintenance.index', 'active' => 'system.maintenance.*', 'role' => 'Super Admin'],
         ],
     ],
 ];
