@@ -25,6 +25,7 @@ class Employee extends Model
         'name', 'father_name', 'national_id', 'gender', 'date_of_birth',
         'phone', 'emergency_contact', 'address', 'photo_path',
         'joining_date', 'leaving_date', 'salary_type', 'basic_salary',
+        'next_basic_salary', 'next_salary_effective_from',
         'overtime_rate', 'paid_leaves_per_year', 'bank_name', 'bank_account_no',
         'status', 'notes',
     ];
@@ -35,9 +36,11 @@ class Employee extends Model
             'date_of_birth' => 'date',
             'joining_date' => 'date',
             'leaving_date' => 'date',
+            'next_salary_effective_from' => 'date',
             'salary_type' => SalaryType::class,
             'status' => EmployeeStatus::class,
             'basic_salary' => 'decimal:2',
+            'next_basic_salary' => 'decimal:2',
             'overtime_rate' => 'decimal:2',
             'paid_leaves_per_year' => 'integer',
         ];
@@ -100,5 +103,22 @@ class Employee extends Model
     {
         return (float) $this->outstandingAdvances()->sum('amount')
             - (float) $this->outstandingAdvances()->sum('recovered_amount');
+    }
+
+    public function hasScheduledRateChange(): bool
+    {
+        return $this->next_basic_salary !== null && $this->next_salary_effective_from !== null;
+    }
+
+    /**
+     * Returns the daily wage rate applicable for the given payroll month start date.
+     */
+    public function effectiveDailyRateForMonth(\Carbon\Carbon $periodStart): float
+    {
+        if ($this->hasScheduledRateChange() && $periodStart->gte($this->next_salary_effective_from)) {
+            return round((float) $this->next_basic_salary, 2);
+        }
+
+        return round((float) $this->basic_salary, 2);
     }
 }

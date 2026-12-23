@@ -73,7 +73,14 @@
                             <td class="px-5 py-3.5 text-slate-700">{{ $emp->role->name }}</td>
                             <td class="px-5 py-3.5 text-slate-600">{{ $emp->phone ?: '—' }}</td>
                             @can('payroll.view')
-                                <td class="px-5 py-3.5 text-right font-semibold text-slate-900">{{ number_format((float) $emp->basic_salary, 2) }}</td>
+                                <td class="px-5 py-3.5 text-right font-semibold text-slate-900">
+                                    {{ number_format((float) $emp->basic_salary, 2) }}
+                                    @if ($emp->hasScheduledRateChange())
+                                        <span class="block text-[11px] font-medium text-amber-700">
+                                            Next: {{ number_format((float) $emp->next_basic_salary, 2) }} ({{ $emp->next_salary_effective_from->format('d M') }})
+                                        </span>
+                                    @endif
+                                </td>
                             @endcan
                             <td class="px-5 py-3.5">
                                 <span @class([

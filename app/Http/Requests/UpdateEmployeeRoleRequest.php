@@ -20,6 +20,7 @@ class UpdateEmployeeRoleRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100', Rule::unique('employee_roles', 'name')->ignore($role?->id)],
             'default_salary' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
+            'apply_to_employees' => ['nullable', Rule::in(['new_only', 'next_month', 'this_month'])],
             'description' => ['nullable', 'string', 'max:255'],
             'is_active' => ['sometimes', 'boolean'],
         ];

@@ -68,7 +68,7 @@ class PayrollService
                 $unpaidLeaves = (float) ($attendanceCounts[AttendanceStatus::UnpaidLeave->value] ?? 0);
 
                 $totalDaysWorked = round($presentDays + ($halfDays * 0.5), 2);
-                $dailyRateSnapshot = round((float) $employee->basic_salary, 2);
+                $dailyRateSnapshot = $employee->effectiveDailyRateForMonth($start);
                 $grossSalary = round(($totalDaysWorked + $paidLeaves) * $dailyRateSnapshot, 2);
 
                 $totalAdvances = round((float) SalaryAdvance::query()
@@ -166,6 +166,17 @@ class PayrollService
 
             if ($payableAmount > 0) {
                 $this->expenseSyncService->syncPayroll($locked);
+            }
+
+            // If this paid month reached a scheduled rate change, promote next_basic_salary to active basic_salary.
+            if ($locked->employee
+                && $locked->employee->hasScheduledRateChange()
+                && $locked->period_start->gte($locked->employee->next_salary_effective_from)) {
+                $locked->employee->update([
+                    'basic_salary' => $locked->employee->next_basic_salary,
+                    'next_basic_salary' => null,
+                    'next_salary_effective_from' => null,
+                ]);
             }
 
             $empName = $locked->employee?->name ?? 'Employee';

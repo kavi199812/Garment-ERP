@@ -124,11 +124,32 @@ class EmployeeController extends Controller
 
     public function update(UpdateEmployeeRequest $request, Employee $employee): RedirectResponse
     {
-        $employee->update($request->validated());
+        $data = $request->validated();
+        $mode = $data['rate_apply_mode'] ?? 'next_month';
+        unset($data['rate_apply_mode']);
+
+        $oldRate = round((float) $employee->basic_salary, 2);
+        $newRate = round((float) $data['basic_salary'], 2);
+        $message = "Employee \"{$data['name']}\" updated.";
+
+        if ($newRate !== $oldRate) {
+            if ($mode === 'next_month') {
+                $effectiveDate = today()->addMonthNoOverflow()->startOfMonth();
+                $data['basic_salary'] = $oldRate;
+                $data['next_basic_salary'] = $newRate;
+                $data['next_salary_effective_from'] = $effectiveDate->toDateString();
+                $message = "Employee \"{$data['name']}\" updated. New daily rate ".number_format($newRate, 2)." will apply from {$effectiveDate->format('d M Y')} (current month remains ".number_format($oldRate, 2).').';
+            } else {
+                $data['next_basic_salary'] = null;
+                $data['next_salary_effective_from'] = null;
+            }
+        }
+
+        $employee->update($data);
 
         return redirect()
             ->route('employees.show', $employee)
-            ->with('success', "Employee \"{$employee->name}\" updated.");
+            ->with('success', $message);
     }
 
     public function destroy(Employee $employee): RedirectResponse

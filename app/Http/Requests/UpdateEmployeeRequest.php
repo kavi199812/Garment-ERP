@@ -28,6 +28,7 @@ class UpdateEmployeeRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:1000'],
             'joining_date' => ['required', 'date'],
             'basic_salary' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
+            'rate_apply_mode' => ['nullable', Rule::in(['next_month', 'immediate'])],
             'status' => ['required', Rule::in(EmployeeStatus::values())],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];

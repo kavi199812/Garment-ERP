@@ -261,4 +261,54 @@ class HrAttendanceAndPayrollTest extends TestCase
             ->assertSee('4,500.00')
             ->assertSee('3,000.00');
     }
+
+    public function test_mid_month_rate_change_applies_from_next_month_by_default(): void
+    {
+        $role = EmployeeRole::firstOrFail();
+        $emp = Employee::create([
+            'employee_code' => 'EMP-0030',
+            'biometric_id' => '730',
+            'employee_role_id' => $role->id,
+            'name' => 'Nuwan Perera',
+            'joining_date' => '2026-01-01',
+            'basic_salary' => 2000,
+        ]);
+
+        // Admin updates daily rate mid-month with default 'next_month' mode
+        $this->actingAs($this->admin)
+            ->put(route('employees.update', $emp), [
+                'employee_code' => 'EMP-0030',
+                'biometric_id' => '730',
+                'employee_role_id' => $role->id,
+                'name' => 'Nuwan Perera',
+                'joining_date' => '2026-01-01',
+                'basic_salary' => 2500,
+                'rate_apply_mode' => 'next_month',
+                'status' => 'active',
+            ])
+            ->assertRedirect();
+
+        $emp->refresh();
+        $this->assertEquals(2000.0, (float) $emp->basic_salary);
+        $this->assertEquals(2500.0, (float) $emp->next_basic_salary);
+
+        $currentMonth = today()->format('Y-m');
+        $nextMonth = today()->addMonthNoOverflow()->format('Y-m');
+
+        // 1 present day in current month & 1 present day in next month
+        $emp->attendances()->create(['attendance_date' => today()->toDateString(), 'status' => 'present', 'source' => 'manual']);
+        $emp->attendances()->create(['attendance_date' => today()->addMonthNoOverflow()->startOfMonth()->toDateString(), 'status' => 'present', 'source' => 'manual']);
+
+        // Current month payroll uses OLD rate (2000)
+        $this->actingAs($this->admin)->post(route('payrolls.generate'), ['month_year' => $currentMonth]);
+        $currentPayroll = Payroll::where('employee_id', $emp->id)->whereDate('period_start', today()->startOfMonth())->firstOrFail();
+        $this->assertEquals(2000.0, (float) $currentPayroll->basic_salary);
+        $this->assertEquals(2000.0, (float) $currentPayroll->gross_salary);
+
+        // Next month payroll automatically uses NEW rate (2500)
+        $this->actingAs($this->admin)->post(route('payrolls.generate'), ['month_year' => $nextMonth]);
+        $nextPayroll = Payroll::where('employee_id', $emp->id)->whereDate('period_start', today()->addMonthNoOverflow()->startOfMonth())->firstOrFail();
+        $this->assertEquals(2500.0, (float) $nextPayroll->basic_salary);
+        $this->assertEquals(2500.0, (float) $nextPayroll->gross_salary);
+    }
 }

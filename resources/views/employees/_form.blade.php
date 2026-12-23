@@ -6,12 +6,16 @@
 <div x-data="{
     rates: @js($roleRates),
     roleId: '{{ old('employee_role_id', $emp?->employee_role_id ?? '') }}',
-    dailyRate: '{{ old('basic_salary', $emp ? (float) $emp->basic_salary : '') }}',
+    originalRate: {{ $emp ? (float) $emp->basic_salary : 0 }},
+    dailyRate: '{{ old('basic_salary', $emp ? (float) ($emp->next_basic_salary ?? $emp->basic_salary) : '') }}',
     isEditing: {{ $emp ? 'true' : 'false' }},
     onRoleChange() {
         if (this.roleId && this.rates[this.roleId] !== undefined) {
             this.dailyRate = this.rates[this.roleId];
         }
+    },
+    get rateChanged() {
+        return this.isEditing && Number(this.dailyRate) !== Number(this.originalRate);
     }
 }" class="grid grid-cols-1 gap-5 sm:grid-cols-2">
     <div>
@@ -46,8 +50,31 @@
         <input id="basic_salary" name="basic_salary" type="number" step="0.01" min="0" x-model="dailyRate" required
                class="mt-1 block w-full rounded-md border-slate-300 font-semibold shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm">
         <p class="mt-1 text-xs text-slate-400">Auto-filled from selected role; you can override for this employee.</p>
+        @if ($emp && $emp->hasScheduledRateChange())
+            <p class="mt-1 text-xs font-medium text-amber-700">
+                Current month rate: {{ number_format((float) $emp->basic_salary, 2) }} · Scheduled: {{ number_format((float) $emp->next_basic_salary, 2) }} from {{ $emp->next_salary_effective_from->format('d M Y') }}.
+            </p>
+        @endif
         <x-input-error :messages="$errors->get('basic_salary')" class="mt-1.5" />
     </div>
+
+    @if ($emp)
+        <div x-show="rateChanged" x-cloak class="rounded-lg border border-amber-200 bg-amber-50 p-4 sm:col-span-2">
+            <p class="text-xs font-semibold uppercase tracking-wider text-amber-800">When should the new daily rate apply?</p>
+            <div class="mt-2.5 flex flex-col gap-2 sm:flex-row sm:gap-6 text-sm text-slate-700">
+                <label class="inline-flex cursor-pointer items-center gap-2">
+                    <input type="radio" name="rate_apply_mode" value="next_month" @checked(old('rate_apply_mode', 'next_month') === 'next_month')
+                           class="border-slate-300 text-brand-600 focus:ring-brand-500">
+                    <span><strong>Apply from Next Month</strong> ({{ today()->addMonthNoOverflow()->startOfMonth()->format('d M Y') }}) — Recommended</span>
+                </label>
+                <label class="inline-flex cursor-pointer items-center gap-2">
+                    <input type="radio" name="rate_apply_mode" value="immediate" @checked(old('rate_apply_mode') === 'immediate')
+                           class="border-slate-300 text-brand-600 focus:ring-brand-500">
+                    <span>Apply Immediately (Current Month)</span>
+                </label>
+            </div>
+        </div>
+    @endif
 
     <div>
         <x-input-label for="employee_code" :value="__('Employee Code')" />

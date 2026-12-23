@@ -27,7 +27,7 @@
         <x-stat-card label="Paid / Unpaid Leaves" :value="$attendanceSummary['paid_leave'].' / '.$attendanceSummary['unpaid_leave']" icon="clock" color="amber" />
         @if ($canViewFinancials)
             <x-stat-card label="Daily Wage Rate" :value="$money($employee->basic_salary)" icon="banknotes" color="brand"
-                         :hint="'Joined '.$employee->joining_date->format('d M Y')" />
+                         :hint="$employee->hasScheduledRateChange() ? 'Next: '.$money($employee->next_basic_salary).' from '.$employee->next_salary_effective_from->format('d M Y') : 'Joined '.$employee->joining_date->format('d M Y')" />
         @else
             <x-stat-card label="Join Date" :value="$employee->joining_date->format('d M Y')" icon="clock" color="sky"
                          :hint="'Status: '.$employee->status->label()" />
