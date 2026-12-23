@@ -1,0 +1,10 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Security: block direct browser access to sensitive root files when deployed in public_html
+    RewriteRule ^(\.env.*|\.git.*|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|README\.md|AGENTS\.md|CLAUDE\.md)$ - [F,L,NC]
+
+    # Forward all requests into Laravel's /public directory
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

@@ -1,8 +1,18 @@
-@php($money = fn ($v) => number_format((float) $v, 2))
+@php
+    $money = fn ($v) => number_format((float) $v, 2);
+    $presets = [
+        'today' => 'Today',
+        'yesterday' => 'Yesterday',
+        'this_week' => 'This Week',
+        'this_month' => 'This Month',
+        'last_month' => 'Last Month',
+        'custom' => 'Custom Range',
+    ];
+@endphp
 
 <x-app-layout title="Dashboard">
     <x-slot name="header">Welcome back, {{ str(auth()->user()->name)->before(' ') }}</x-slot>
-    <x-slot name="subheader">Real-time factory operations, sales, production, and financial overview.</x-slot>
+    <x-slot name="subheader">Showing factory overview for <strong>{{ $period['label'] }}</strong> ({{ $period['dateRangeText'] }}).</x-slot>
 
     <x-slot name="actions">
         @can('pos.access')
@@ -17,24 +27,76 @@
         @endcan
     </x-slot>
 
+    {{-- Period Filter Bar --}}
+    <div x-data="{ showCustom: {{ $period['range'] === 'custom' ? 'true' : 'false' }} }" class="card mb-6 p-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+                @foreach ($presets as $key => $label)
+                    @if ($key === 'custom')
+                        <button type="button" @click="showCustom = !showCustom"
+                                @class([
+                                    'rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                                    'bg-brand-600 text-white shadow-sm' => $period['range'] === 'custom',
+                                    'bg-slate-100 text-slate-700 hover:bg-slate-200' => $period['range'] !== 'custom',
+                                ])>
+                            {{ $label }}
+                        </button>
+                    @else
+                        <a href="{{ route('dashboard', ['range' => $key]) }}"
+                           @class([
+                               'rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                               'bg-brand-600 text-white shadow-sm' => $period['range'] === $key,
+                               'bg-slate-100 text-slate-700 hover:bg-slate-200' => $period['range'] !== $key,
+                           ])>
+                            {{ $label }}
+                        </a>
+                    @endif
+                @endforeach
+            </div>
+
+            <span class="text-xs font-medium text-slate-400">{{ $period['dateRangeText'] }}</span>
+        </div>
+
+        {{-- Custom Date Range Form --}}
+        <form x-show="showCustom" x-collapse x-cloak method="GET" action="{{ route('dashboard') }}"
+              class="mt-3 flex flex-wrap items-end gap-3 border-t border-slate-100 pt-3">
+            <input type="hidden" name="range" value="custom">
+            <div>
+                <label for="dash_from" class="mb-1 block text-xs font-medium text-slate-500">From Date</label>
+                <input id="dash_from" type="date" name="from" value="{{ $period['from'] }}" required
+                       class="rounded-lg border-slate-300 text-xs shadow-sm focus:border-brand-500 focus:ring-brand-500">
+            </div>
+            <div>
+                <label for="dash_to" class="mb-1 block text-xs font-medium text-slate-500">To Date</label>
+                <input id="dash_to" type="date" name="to" value="{{ $period['to'] }}" required
+                       class="rounded-lg border-slate-300 text-xs shadow-sm focus:border-brand-500 focus:ring-brand-500">
+            </div>
+            <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+                Apply Range
+            </button>
+        </form>
+    </div>
+
     {{-- Top Live KPI Cards --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-{{ $canViewFinancials ? '5' : '3' }}">
-        <x-stat-card label="Sales Today" :value="$money($stats['salesToday'])" icon="cart" color="emerald"
-                     :hint="'Month: '.$money($stats['salesMonth'])" />
-        <x-stat-card label="Produced Today" :value="number_format($stats['producedToday'], 0).' pcs'" icon="cog" color="brand"
-                     hint="Finished garments logged today" />
-        <x-stat-card label="Attendance Today" :value="$stats['presentToday'].' / '.$stats['activeEmployees']" icon="users" color="sky"
-                     :hint="'Absent: '.$stats['absentToday'].' · Leave: '.$stats['onLeaveToday']" />
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 {{ $canViewFinancials ? 'xl:grid-cols-5' : 'xl:grid-cols-3' }}">
+        <x-stat-card label="Sales Revenue" :value="$money($stats['salesPeriod'])" icon="cart" color="emerald"
+                     :hint="$stats['salesCount'].' invoice(s) · Paid: '.$money($stats['salesCollected'])" />
+        <x-stat-card label="Produced" :value="number_format($stats['producedPeriod'], 0).' pcs'" icon="cog" color="brand"
+                     hint="Finished garments logged" />
+        <x-stat-card label="Attendance"
+                     :value="$period['isSingleDay'] ? $stats['presentCount'].' / '.$stats['activeEmployees'] : $stats['presentCount'].' days'"
+                     icon="users" color="sky"
+                     :hint="'Absent: '.$stats['absentCount'].' · Leave: '.$stats['onLeaveCount']" />
         @if ($canViewFinancials)
-            <x-stat-card label="Monthly Expenses" :value="$money($stats['expensesMonth'])" icon="banknotes" color="rose"
-                         :hint="'Since '.now()->startOfMonth()->format('d M')" />
-            <x-stat-card label="Est. Net Profit (Month)" :value="$money($stats['estNetProfit'])" icon="chart"
+            <x-stat-card label="Total Expenses" :value="$money($stats['expensesPeriod'])" icon="banknotes" color="rose"
+                         :hint="$period['dateRangeText']" />
+            <x-stat-card label="Est. Net Profit" :value="$money($stats['estNetProfit'])" icon="chart"
                          :color="$stats['estNetProfit'] >= 0 ? 'emerald' : 'rose'"
                          hint="Sales minus expenses" />
         @endif
     </div>
 
-    {{-- Alerts Panel --}}
+    {{-- Live Alerts Panel --}}
     <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <a href="{{ route('raw-materials.index', ['low_stock' => 1]) }}" class="card flex items-center justify-between p-4 transition hover:border-rose-300">
             <div>
@@ -61,13 +123,13 @@
         </a>
     </div>
 
-    {{-- Recent Activity: Latest Invoices + Latest Daily Production + Low Stock --}}
+    {{-- Recent Activity --}}
     <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
-        {{-- Latest Invoices --}}
+        {{-- Invoices in Period --}}
         <div class="card xl:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                <h2 class="font-semibold text-slate-900">Latest Sales Invoices</h2>
-                <a href="{{ route('sales.index') }}" class="text-sm font-medium text-brand-600 hover:text-brand-500">View all</a>
+                <h2 class="font-semibold text-slate-900">Sales Invoices ({{ $period['label'] }})</h2>
+                <a href="{{ route('sales.index', ['from' => $period['from'], 'to' => $period['to']]) }}" class="text-sm font-medium text-brand-600 hover:text-brand-500">View all</a>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-100 text-sm">
@@ -99,19 +161,19 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-5 py-10 text-center text-slate-400">No sales recorded yet.</td></tr>
+                            <tr><td colspan="5" class="px-5 py-10 text-center text-slate-400">No sales recorded in this period.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
 
-        {{-- Right column: Latest Production + Low Stock --}}
+        {{-- Right column: Production in Period + Low Stock --}}
         <div class="space-y-6">
             <div class="card">
                 <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                    <h2 class="font-semibold text-slate-900">Latest Daily Production</h2>
-                    <a href="{{ route('productions.index') }}" class="text-xs font-medium text-brand-600 hover:text-brand-500">View all</a>
+                    <h2 class="font-semibold text-slate-900">Production ({{ $period['label'] }})</h2>
+                    <a href="{{ route('productions.index', ['from' => $period['from'], 'to' => $period['to']]) }}" class="text-xs font-medium text-brand-600 hover:text-brand-500">View all</a>
                 </div>
                 <ul class="divide-y divide-slate-100">
                     @forelse ($recentProductions as $prod)
@@ -123,7 +185,7 @@
                             <span class="shrink-0 text-sm font-semibold text-emerald-700">+{{ (float) $prod->quantity }} {{ $prod->finishedProduct->unit->value }}</span>
                         </li>
                     @empty
-                        <li class="px-5 py-8 text-center text-sm text-slate-400">No production logged yet.</li>
+                        <li class="px-5 py-8 text-center text-sm text-slate-400">No production logged in this period.</li>
                     @endforelse
                 </ul>
             </div>
