@@ -4,7 +4,7 @@
             {{ __('Quick PIN Login') }}
         </h2>
         <p class="mt-1 text-sm text-slate-600">
-            {{ __('Set a 4 to 6 digit numeric PIN for fast sign-in on factory terminals. Stored securely as a one-way hash.') }}
+            {{ __('Set a unique 4-digit numeric PIN for fast sign-in on factory terminals. Stored securely as a one-way hash.') }}
         </p>
     </header>
 
@@ -23,16 +23,16 @@
 
         <div x-show="pinEnabled" x-collapse class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-                <x-input-label for="login_pin" :value="$user->login_pin ? __('New PIN (4–6 digits, blank = keep current)') : __('New PIN (4–6 digits) *')" />
-                <input id="login_pin" name="login_pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off"
-                       class="mt-1 block w-full rounded-md border-slate-300 font-mono text-base tracking-[0.4em] shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                <x-input-label for="login_pin" :value="$user->login_pin ? __('New 4-Digit PIN (blank = keep current)') : __('New 4-Digit PIN *')" />
+                <input id="login_pin" name="login_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" autocomplete="off"
+                       class="mt-1 block w-full rounded-md border-slate-300 font-mono text-base tracking-[0.5em] shadow-sm focus:border-brand-500 focus:ring-brand-500">
                 <x-input-error :messages="$errors->updatePin->get('login_pin')" class="mt-1.5" />
             </div>
 
             <div>
-                <x-input-label for="login_pin_confirmation" :value="__('Confirm PIN')" />
-                <input id="login_pin_confirmation" name="login_pin_confirmation" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off"
-                       class="mt-1 block w-full rounded-md border-slate-300 font-mono text-base tracking-[0.4em] shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                <x-input-label for="login_pin_confirmation" :value="__('Confirm 4-Digit PIN')" />
+                <input id="login_pin_confirmation" name="login_pin_confirmation" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" autocomplete="off"
+                       class="mt-1 block w-full rounded-md border-slate-300 font-mono text-base tracking-[0.5em] shadow-sm focus:border-brand-500 focus:ring-brand-500">
             </div>
         </div>
 

@@ -8,7 +8,6 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PinLoginRequest extends FormRequest
@@ -22,8 +21,7 @@ class PinLoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'identifier' => ['required', 'string', 'max:255'],
-            'pin' => ['required', 'digits_between:4,6'],
+            'pin' => ['required', 'digits:4'],
         ];
     }
 
@@ -31,13 +29,14 @@ class PinLoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'identifier.required' => 'Please select your account or enter your email.',
-            'pin.digits_between' => 'Enter a valid 4 to 6 digit numeric PIN.',
+            'pin.required' => 'Please enter your 4-digit PIN.',
+            'pin.digits' => 'PIN must be exactly 4 numeric digits.',
         ];
     }
 
     /**
-     * Authenticate using a hashed 4-6 digit numeric PIN with strict rate limiting (5/min).
+     * Identify and authenticate an active PIN-enabled user by their unique 4-digit PIN.
+     * Strictly rate limited (max 5 failed attempts per minute per IP).
      *
      * @throws ValidationException
      */
@@ -45,48 +44,43 @@ class PinLoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $identifier = trim((string) $this->input('identifier'));
+        $pin = (string) $this->input('pin');
 
-        $user = ctype_digit($identifier)
-            ? User::find((int) $identifier)
-            : User::where('email', Str::lower($identifier))->first();
+        $matchedUser = null;
+        $candidates = User::active()
+            ->where('pin_enabled', true)
+            ->whereNotNull('login_pin')
+            ->get();
 
-        $valid = $user !== null
-            && $user->is_active
-            && $user->pin_enabled
-            && ! empty($user->login_pin)
-            && Hash::check((string) $this->input('pin'), $user->login_pin);
+        foreach ($candidates as $candidate) {
+            if (Hash::check($pin, $candidate->login_pin)) {
+                $matchedUser = $candidate;
+                break;
+            }
+        }
 
-        if (! $valid) {
+        if (! $matchedUser) {
             RateLimiter::hit($this->throttleKey(), 60);
-
-            $reason = match (true) {
-                $user === null => 'user_not_found',
-                ! $user->is_active => 'user_inactive',
-                ! $user->pin_enabled || empty($user->login_pin) => 'pin_disabled',
-                default => 'invalid_pin',
-            };
 
             activity('auth')
                 ->event('login_failed')
                 ->withProperties([
                     'method' => 'pin',
-                    'identifier' => $identifier,
-                    'reason' => $reason,
+                    'reason' => 'invalid_or_disabled_pin',
                     'ip_address' => $this->ip(),
                     'user_agent' => substr((string) $this->userAgent(), 0, 255),
                 ])
-                ->log("Failed PIN login attempt for {$identifier} ({$reason})");
+                ->log('Failed 4-digit PIN login attempt');
 
             throw ValidationException::withMessages([
-                'pin' => __('Invalid PIN or PIN login is not enabled for this account.'),
+                'pin' => __('Invalid 4-digit PIN or PIN login is disabled.'),
             ]);
         }
 
         RateLimiter::clear($this->throttleKey());
 
-        Auth::login($user, $this->boolean('remember'));
-        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+        Auth::login($matchedUser, $this->boolean('remember'));
+        $matchedUser->forceFill(['last_login_at' => now()])->saveQuietly();
     }
 
     /** @throws ValidationException */
@@ -110,6 +104,6 @@ class PinLoginRequest extends FormRequest
 
     public function throttleKey(): string
     {
-        return 'pin-login:'.Str::transliterate(Str::lower(trim((string) $this->input('identifier'))).'|'.$this->ip());
+        return 'pin-login:'.$this->ip();
     }
 }

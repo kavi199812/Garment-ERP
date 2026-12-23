@@ -24,7 +24,7 @@ class StoreUserRequest extends FormRequest
             'role' => ['required', 'string', Rule::exists('roles', 'name')],
             'is_active' => ['sometimes', 'boolean'],
             'pin_enabled' => ['sometimes', 'boolean'],
-            'login_pin' => ['nullable', 'required_if:pin_enabled,1', 'digits_between:4,6'],
+            'login_pin' => ['nullable', 'required_if:pin_enabled,1', 'digits:4'],
         ];
     }
 
@@ -32,8 +32,8 @@ class StoreUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'login_pin.required_if' => 'Enter a 4 to 6 digit numeric PIN when PIN Login is enabled.',
-            'login_pin.digits_between' => 'Login PIN must be 4 to 6 numeric digits.',
+            'login_pin.required_if' => 'Enter a 4-digit numeric PIN when PIN Login is enabled.',
+            'login_pin.digits' => 'Login PIN must be exactly 4 numeric digits.',
         ];
     }
 

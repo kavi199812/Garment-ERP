@@ -63,11 +63,11 @@
         </div>
 
         <div x-show="pinEnabled" x-collapse x-cloak class="max-w-xs pt-1">
-            <x-input-label for="login_pin" :value="$u && $u->login_pin ? __('Reset Login PIN (4-6 digits, blank = keep current)') : __('Login PIN (4-6 digits) *')" />
-            <input id="login_pin" name="login_pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6"
+            <x-input-label for="login_pin" :value="$u && $u->login_pin ? __('Reset Login PIN (4 digits, blank = keep current)') : __('Login PIN (4 digits) *')" />
+            <input id="login_pin" name="login_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
                    placeholder="••••" autocomplete="off"
-                   class="mt-1 block w-full rounded-md border-slate-300 font-mono text-base tracking-[0.4em] shadow-sm focus:border-brand-500 focus:ring-brand-500">
-            <p class="mt-1 text-xs text-slate-500">Stored securely using one-way hashing (never plain text).</p>
+                   class="mt-1 block w-full rounded-md border-slate-300 font-mono text-base tracking-[0.5em] shadow-sm focus:border-brand-500 focus:ring-brand-500">
+            <p class="mt-1 text-xs text-slate-500">Must be a unique 4-digit PIN. Stored securely using one-way hashing.</p>
             <x-input-error :messages="$errors->get('login_pin')" class="mt-1.5" />
         </div>
     </div>

@@ -51,6 +51,10 @@ class UserController extends Controller
             abort(403, 'Only a Super Admin can assign the Super Admin role.');
         }
 
+        if (! empty($data['login_pin']) && $this->pinAlreadyInUse($data['login_pin'])) {
+            return back()->withInput()->withErrors(['login_pin' => 'This 4-digit PIN is already assigned to another user. Please choose a unique PIN.']);
+        }
+
         DB::transaction(function () use ($data) {
             $user = User::create([
                 'name' => $data['name'],
@@ -100,6 +104,10 @@ class UserController extends Controller
 
         if ($data['role'] === User::ROLE_SUPER_ADMIN && ! $actor->isSuperAdmin()) {
             abort(403, 'Only a Super Admin can assign the Super Admin role.');
+        }
+
+        if (! empty($data['login_pin']) && $this->pinAlreadyInUse($data['login_pin'], $user->id)) {
+            return back()->withInput()->withErrors(['login_pin' => 'This 4-digit PIN is already assigned to another user. Please choose a unique PIN.']);
         }
 
         // Prevent demoting or deactivating the last active Super Admin.
@@ -179,5 +187,14 @@ class UserController extends Controller
         return redirect()
             ->route('users.index')
             ->with('success', "User \"{$name}\" deleted.");
+    }
+
+    private function pinAlreadyInUse(string $plainPin, ?int $ignoreUserId = null): bool
+    {
+        return User::query()
+            ->whereNotNull('login_pin')
+            ->when($ignoreUserId, fn ($q) => $q->where('id', '!=', $ignoreUserId))
+            ->get(['id', 'login_pin'])
+            ->contains(fn (User $other) => Hash::check($plainPin, $other->login_pin));
     }
 }

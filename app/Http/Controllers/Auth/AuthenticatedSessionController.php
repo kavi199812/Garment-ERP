@@ -18,13 +18,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(): View
     {
-        $pinUsers = User::active()
-            ->where('pin_enabled', true)
-            ->whereNotNull('login_pin')
-            ->orderBy('name')
-            ->get(['id', 'name', 'email']);
-
-        return view('auth.login', compact('pinUsers'));
+        return view('auth.login');
     }
 
     /**

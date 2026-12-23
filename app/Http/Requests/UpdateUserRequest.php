@@ -27,7 +27,7 @@ class UpdateUserRequest extends FormRequest
             'role' => ['required', 'string', Rule::exists('roles', 'name')],
             'is_active' => ['sometimes', 'boolean'],
             'pin_enabled' => ['sometimes', 'boolean'],
-            'login_pin' => [$needsPin ? 'required' : 'nullable', 'digits_between:4,6'],
+            'login_pin' => [$needsPin ? 'required' : 'nullable', 'digits:4'],
         ];
     }
 
@@ -35,8 +35,8 @@ class UpdateUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'login_pin.required' => 'Enter a 4 to 6 digit numeric PIN to enable PIN Login for this user.',
-            'login_pin.digits_between' => 'Login PIN must be 4 to 6 numeric digits.',
+            'login_pin.required' => 'Enter a 4-digit numeric PIN to enable PIN Login for this user.',
+            'login_pin.digits' => 'Login PIN must be exactly 4 numeric digits.',
         ];
     }
 

@@ -48,11 +48,26 @@ class ProfileController extends Controller
 
         $validated = $request->validateWithBag('updatePin', [
             'current_password' => ['required', 'current_password'],
-            'login_pin' => [$needsPin ? 'required' : 'nullable', 'digits_between:4,6', 'confirmed'],
+            'login_pin' => [$needsPin ? 'required' : 'nullable', 'digits:4', 'confirmed'],
         ], [
-            'login_pin.required' => 'Enter a 4 to 6 digit numeric PIN to enable Quick PIN login.',
-            'login_pin.digits_between' => 'PIN must be 4 to 6 numeric digits.',
+            'login_pin.required' => 'Enter a 4-digit numeric PIN to enable Quick PIN login.',
+            'login_pin.digits' => 'PIN must be exactly 4 numeric digits.',
         ]);
+
+        if (! empty($validated['login_pin'])) {
+            $duplicate = \App\Models\User::query()
+                ->where('id', '!=', $user->id)
+                ->whereNotNull('login_pin')
+                ->get(['id', 'login_pin'])
+                ->contains(fn ($other) => Hash::check($validated['login_pin'], $other->login_pin));
+
+            if ($duplicate) {
+                return Redirect::route('profile.edit')->withErrors(
+                    ['login_pin' => 'This 4-digit PIN is already in use by another user. Please choose a different PIN.'],
+                    'updatePin'
+                );
+            }
+        }
 
         $user->pin_enabled = $pinEnabled;
         if (! empty($validated['login_pin'])) {

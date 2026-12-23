@@ -80,12 +80,12 @@ class RbacAndPinLoginTest extends TestCase
         $cashier->assignRole(User::ROLE_MANAGER);
 
         // Wrong PIN fails
-        $this->post(route('login.pin'), ['identifier' => (string) $cashier->id, 'pin' => '0000'])
+        $this->post(route('login.pin'), ['pin' => '0000'])
             ->assertSessionHasErrors('pin');
         $this->assertGuest();
 
-        // Correct PIN logs in and stamps last_login_at
-        $this->post(route('login.pin'), ['identifier' => (string) $cashier->id, 'pin' => '2580'])
+        // Correct 4-digit PIN auto-identifies user, logs in, and stamps last_login_at
+        $this->post(route('login.pin'), ['pin' => '2580'])
             ->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($cashier);
         $this->assertNotNull($cashier->fresh()->last_login_at);
@@ -94,12 +94,12 @@ class RbacAndPinLoginTest extends TestCase
         $this->post(route('logout'));
 
         for ($i = 0; $i < 5; $i++) {
-            $this->post(route('login.pin'), ['identifier' => 'counter@garment.test', 'pin' => '9999'])
+            $this->post(route('login.pin'), ['pin' => '9999'])
                 ->assertSessionHasErrors('pin');
         }
 
         // 6th attempt even with correct PIN is blocked by RateLimiter
-        $this->post(route('login.pin'), ['identifier' => 'counter@garment.test', 'pin' => '2580'])
+        $this->post(route('login.pin'), ['pin' => '2580'])
             ->assertSessionHasErrors('pin');
         $this->assertGuest();
     }
@@ -109,14 +109,14 @@ class RbacAndPinLoginTest extends TestCase
         $user = User::factory()->create(['is_active' => true, 'pin_enabled' => false]);
         $user->forceFill(['login_pin' => Hash::make('1234')])->save();
 
-        $this->post(route('login.pin'), ['identifier' => (string) $user->id, 'pin' => '1234'])
+        $this->post(route('login.pin'), ['pin' => '1234'])
             ->assertSessionHasErrors('pin');
         $this->assertGuest();
 
         $inactive = User::factory()->create(['is_active' => false, 'pin_enabled' => true]);
-        $inactive->forceFill(['login_pin' => Hash::make('1234')])->save();
+        $inactive->forceFill(['login_pin' => Hash::make('5678')])->save();
 
-        $this->post(route('login.pin'), ['identifier' => (string) $inactive->id, 'pin' => '1234'])
+        $this->post(route('login.pin'), ['pin' => '5678'])
             ->assertSessionHasErrors('pin');
         $this->assertGuest();
     }

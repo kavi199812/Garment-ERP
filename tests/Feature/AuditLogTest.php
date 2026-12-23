@@ -100,11 +100,11 @@ class AuditLogTest extends TestCase
         $pinUser->assignRole(User::ROLE_MANAGER);
 
         // Failed PIN login
-        $this->post(route('login.pin'), ['identifier' => (string) $pinUser->id, 'pin' => '1111']);
+        $this->post(route('login.pin'), ['pin' => '1111']);
         $this->assertDatabaseHas('activity_log', ['log_name' => 'auth', 'event' => 'login_failed']);
 
         // Successful PIN login
-        $this->post(route('login.pin'), ['identifier' => (string) $pinUser->id, 'pin' => '6543'])->assertRedirect('/dashboard');
+        $this->post(route('login.pin'), ['pin' => '6543'])->assertRedirect('/dashboard');
         $this->assertDatabaseHas('activity_log', ['log_name' => 'auth', 'event' => 'login_pin', 'causer_id' => $pinUser->id]);
 
         // Logout

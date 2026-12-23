@@ -1,19 +1,19 @@
 @php
-    $pinUsers = $pinUsers ?? collect();
-    $initialTab = ($errors->has('pin') || $errors->has('identifier') || old('login_mode') === 'pin') ? 'pin' : 'password';
+    $initialTab = ($errors->has('pin') || old('login_mode') === 'pin') ? 'pin' : 'password';
 @endphp
 
 <x-guest-layout>
     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h1>
-    <p class="mt-1 text-sm text-slate-500">Choose standard email login or quick factory PIN login.</p>
+    <p class="mt-1 text-sm text-slate-500">Choose standard email login or quick 4-digit PIN login.</p>
 
     <x-auth-session-status class="mt-5" :status="session('status')" />
 
     <div x-data="{
         tab: '{{ $initialTab }}',
         pin: '',
+        showKeypad: false,
         appendDigit(d) {
-            if (this.pin.length < 6) this.pin += String(d);
+            if (this.pin.length < 4) this.pin += String(d);
         },
         backspace() {
             this.pin = this.pin.slice(0, -1);
@@ -30,7 +30,7 @@
                     class="rounded-md py-2 transition">
                 Email &amp; Password
             </button>
-            <button type="button" @click="tab = 'pin'"
+            <button type="button" @click="tab = 'pin'; $nextTick(() => $refs.pinInput?.focus())"
                     :class="tab === 'pin' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
                     class="rounded-md py-2 transition">
                 Quick PIN Login
@@ -70,37 +70,26 @@
             </x-primary-button>
         </form>
 
-        {{-- Tab 2: Quick PIN Login --}}
+        {{-- Tab 2: Quick 4-Digit PIN Login (PIN-only, auto-identifies user) --}}
         <form x-show="tab === 'pin'" x-cloak method="POST" action="{{ route('login.pin') }}" class="mt-6 space-y-4">
             @csrf
             <input type="hidden" name="login_mode" value="pin">
 
             <div>
-                <x-input-label for="identifier" :value="__('Select User')" />
-                @if ($pinUsers->isNotEmpty())
-                    <select id="identifier" name="identifier" required
-                            class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm">
-                        <option value="">Choose your name...</option>
-                        @foreach ($pinUsers as $pu)
-                            <option value="{{ $pu->id }}" @selected(old('identifier') == $pu->id)>{{ $pu->name }}</option>
-                        @endforeach
-                    </select>
-                @else
-                    <x-text-input id="identifier" name="identifier" type="text" class="mt-1 block w-full" :value="old('identifier')" placeholder="Enter your email or user ID" required />
-                @endif
-                <x-input-error :messages="$errors->get('identifier')" class="mt-1.5" />
-            </div>
-
-            <div>
-                <x-input-label for="pin" :value="__('4–6 Digit PIN')" />
-                <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" x-model="pin" required autocomplete="off"
-                       placeholder="••••"
-                       class="mt-1 block w-full rounded-md border-slate-300 text-center font-mono text-2xl tracking-[0.5em] shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                <div class="flex items-center justify-between">
+                    <x-input-label for="pin" :value="__('4-Digit PIN')" />
+                    <button type="button" @click="showKeypad = !showKeypad"
+                            class="text-xs font-medium text-brand-600 hover:text-brand-500"
+                            x-text="showKeypad ? 'Hide Number Pad' : 'Use Number Pad'"></button>
+                </div>
+                <input x-ref="pinInput" id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+                       x-model="pin" required autocomplete="off" placeholder="••••"
+                       class="mt-1.5 block w-full rounded-md border-slate-300 py-2.5 text-center font-mono text-2xl tracking-[0.6em] shadow-sm focus:border-brand-500 focus:ring-brand-500">
                 <x-input-error :messages="$errors->get('pin')" class="mt-1.5" />
             </div>
 
-            {{-- Touch-friendly Numeric Keypad --}}
-            <div class="grid grid-cols-3 gap-2 pt-1">
+            {{-- Optional Touch Numeric Keypad (shown only when toggled) --}}
+            <div x-show="showKeypad" x-collapse x-cloak class="grid grid-cols-3 gap-2 pt-1">
                 @foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $digit)
                     <button type="button" @click="appendDigit({{ $digit }})"
                             class="rounded-lg border border-slate-200 bg-white py-3 text-lg font-semibold text-slate-800 shadow-sm hover:bg-slate-50 active:bg-slate-100">
