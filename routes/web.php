@@ -71,7 +71,6 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/', [PurchaseController::class, 'store'])->middleware('permission:purchases.create')->name('store');
         Route::get('/{purchase}', [PurchaseController::class, 'show'])->middleware('permission:purchases.view')->name('show');
         Route::get('/{purchase}/print', [PurchaseController::class, 'print'])->middleware('permission:purchases.view')->name('print');
-        Route::delete('/{purchase}', [PurchaseController::class, 'destroy'])->middleware('permission:purchases.delete')->name('destroy');
 
         Route::post('/{purchase}/payments', [SupplierPaymentController::class, 'store'])
             ->middleware('permission:supplier_payments.manage')
@@ -192,7 +191,6 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/{sale}', [SaleController::class, 'show'])->middleware('permission:sales.view')->name('show');
         Route::post('/{sale}/collect', [SaleController::class, 'collectPayment'])->middleware('permission:sales.collect_payment')->name('collect');
         Route::get('/{sale}/print', [SaleController::class, 'print'])->middleware('permission:sales.view')->name('print');
-        Route::delete('/{sale}', [SaleController::class, 'destroy'])->middleware('permission:sales.delete')->name('destroy');
     });
 
     /*

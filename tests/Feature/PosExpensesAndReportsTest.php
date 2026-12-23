@@ -135,11 +135,9 @@ class PosExpensesAndReportsTest extends TestCase
         $this->actingAs($this->manager)->get(route('sales.print', [$sale, 'format' => 'a4']))->assertOk()->assertSee($sale->invoice_no);
         $this->actingAs($this->manager)->get(route('sales.print', [$sale, 'format' => 'thermal']))->assertOk()->assertSee('SALES RECEIPT');
 
-        // Manager cannot delete sale; Admin can and stock is restored to 20
-        $this->actingAs($this->manager)->delete(route('sales.destroy', $sale))->assertForbidden();
-        $this->actingAs($this->admin)->delete(route('sales.destroy', $sale))->assertRedirect(route('sales.index'));
-        $this->assertSoftDeleted('sales', ['id' => $sale->id]);
-        $this->assertEquals(20.0, (float) $shirt->fresh()->current_stock);
+        // Sales invoices are immutable financial records and cannot be deleted (405)
+        $this->actingAs($this->admin)->delete("/sales/invoices/{$sale->id}")->assertMethodNotAllowed();
+        $this->assertDatabaseHas('sales', ['id' => $sale->id, 'deleted_at' => null]);
     }
 
     public function test_expenses_manual_entry_auto_sync_protection_and_rbac(): void

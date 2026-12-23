@@ -52,7 +52,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <a href="{{ route('attendance.index', ['date' => today()->toDateString()]) }}" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">Today</a>
-                    <button type="button" onclick="document.querySelectorAll('.js-status-select').forEach(s => s.value = 'present')"
+                    <button type="button" onclick="document.querySelectorAll('.js-status-select').forEach(s => { s.value = 'present'; s.dispatchEvent(new Event('change', { bubbles: true })); })"
                             class="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
                         Mark All Present
                     </button>

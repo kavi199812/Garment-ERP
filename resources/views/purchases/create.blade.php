@@ -1,5 +1,11 @@
 @php
     $initialItems = old('items', [['raw_material_id' => '', 'quantity' => 1, 'unit_cost' => 0]]);
+    $suppliersList = $suppliers->map(fn ($s) => [
+        'id' => $s->id,
+        'name' => $s->name,
+        'company_name' => $s->company_name,
+        'phone' => $s->phone,
+    ])->values();
 @endphp
 
 <x-app-layout title="New Purchase Invoice">
@@ -15,6 +21,15 @@
 
     <form method="POST" action="{{ route('purchases.store') }}"
           x-data="{
+              suppliers: @js($suppliersList),
+              supplier_id: '{{ old('supplier_id', request('supplier_id', '')) }}',
+              supplierDropdownOpen: false,
+              supplierSearch: '',
+              supplierModalOpen: false,
+              savingSupplier: false,
+              supplierError: '',
+              newSupplier: { name: '', company_name: '', phone: '', address: '' },
+
               materials: @js($rawMaterials),
               items: @js($initialItems).map(r => ({
                   raw_material_id: r.raw_material_id ? String(r.raw_material_id) : '',
@@ -25,6 +40,72 @@
               tax: {{ (float) old('tax', 0) }},
               shipping_cost: {{ (float) old('shipping_cost', 0) }},
               paid_amount: {{ (float) old('paid_amount', 0) }},
+
+              get selectedSupplierLabel() {
+                  if (!this.supplier_id) return 'Select a supplier...';
+                  const s = this.suppliers.find(x => String(x.id) === String(this.supplier_id));
+                  if (!s) return 'Select a supplier...';
+                  return s.company_name ? `${s.name} (${s.company_name})` : s.name;
+              },
+              get filteredSuppliers() {
+                  const q = this.supplierSearch.trim().toLowerCase();
+                  if (!q) return this.suppliers;
+                  return this.suppliers.filter(s =>
+                      s.name.toLowerCase().includes(q) ||
+                      (s.company_name && s.company_name.toLowerCase().includes(q)) ||
+                      (s.phone && s.phone.toLowerCase().includes(q))
+                  );
+              },
+              selectSupplier(id) {
+                  this.supplier_id = id ? String(id) : '';
+                  this.supplierDropdownOpen = false;
+                  this.supplierSearch = '';
+              },
+              openSupplierModal(prefillName = '') {
+                  this.supplierError = '';
+                  this.supplierDropdownOpen = false;
+                  this.newSupplier = { name: prefillName, company_name: '', phone: '', address: '' };
+                  this.supplierModalOpen = true;
+              },
+              async saveQuickSupplier() {
+                  this.supplierError = '';
+                  if (!this.newSupplier.name.trim()) {
+                      this.supplierError = 'Supplier name is required.';
+                      return;
+                  }
+                  this.savingSupplier = true;
+                  try {
+                      const res = await fetch('{{ route('suppliers.store') }}', {
+                          method: 'POST',
+                          headers: {
+                              'Content-Type': 'application/json',
+                              'Accept': 'application/json',
+                              'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                          },
+                          body: JSON.stringify({
+                              name: this.newSupplier.name.trim(),
+                              company_name: this.newSupplier.company_name.trim() || null,
+                              phone: this.newSupplier.phone.trim() || null,
+                              address: this.newSupplier.address.trim() || null,
+                              is_active: true,
+                          }),
+                      });
+                      const data = await res.json();
+                      if (!res.ok) {
+                          const firstErr = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                          this.supplierError = firstErr || data.message || 'Could not save supplier.';
+                          return;
+                      }
+                      this.suppliers.push(data);
+                      this.suppliers.sort((a, b) => a.name.localeCompare(b.name));
+                      this.supplier_id = String(data.id);
+                      this.supplierModalOpen = false;
+                  } catch (e) {
+                      this.supplierError = 'Network error while saving supplier.';
+                  } finally {
+                      this.savingSupplier = false;
+                  }
+              },
 
               addRow() {
                   this.items.push({ raw_material_id: '', quantity: 1, unit_cost: 0 });
@@ -71,17 +152,65 @@
         <div class="card p-6">
             <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500">Invoice Details</h2>
             <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                <div class="sm:col-span-2">
-                    <x-input-label for="supplier_id" :value="__('Supplier *')" />
-                    <select id="supplier_id" name="supplier_id" required
-                            class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm">
-                        <option value="">Select a supplier...</option>
-                        @foreach ($suppliers as $supplier)
-                            <option value="{{ $supplier->id }}" @selected(old('supplier_id', request('supplier_id')) == $supplier->id)>
-                                {{ $supplier->name }}{{ $supplier->company_name ? " ({$supplier->company_name})" : '' }}
-                            </option>
-                        @endforeach
-                    </select>
+                <div class="relative sm:col-span-2" @click.outside="supplierDropdownOpen = false">
+                    <div class="flex items-center justify-between">
+                        <x-input-label for="supplier_id" :value="__('Supplier *')" />
+                        @can('suppliers.create')
+                            <button type="button" @click="openSupplierModal()"
+                                    class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-500">
+                                <x-icon name="plus" class="h-3.5 w-3.5" /> Quick Add
+                            </button>
+                        @endcan
+                    </div>
+
+                    <input type="hidden" name="supplier_id" :value="supplier_id">
+
+                    <button type="button"
+                            @click="supplierDropdownOpen = !supplierDropdownOpen; if (supplierDropdownOpen) $nextTick(() => $refs.supplierSearchInput?.focus())"
+                            class="mt-1 flex w-full items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-left text-sm shadow-sm hover:border-slate-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                        <span class="truncate" :class="supplier_id ? 'font-medium text-slate-900' : 'text-slate-400'" x-text="selectedSupplierLabel"></span>
+                        <x-icon name="chevron-down" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" x-bind:class="supplierDropdownOpen && 'rotate-180'" />
+                    </button>
+
+                    <div x-cloak x-show="supplierDropdownOpen" x-transition
+                         class="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+                        <div class="border-b border-slate-100 p-2">
+                            <div class="relative">
+                                <x-icon name="search" class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                <input x-ref="supplierSearchInput" type="text" x-model="supplierSearch"
+                                       placeholder="Search supplier by name, company, or phone..."
+                                       class="w-full rounded-md border-slate-300 py-1.5 pl-8 pr-2 text-xs shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                            </div>
+                        </div>
+
+                        <ul class="max-h-56 divide-y divide-slate-50 overflow-y-auto py-1 text-sm">
+                            <template x-for="s in filteredSuppliers" :key="s.id">
+                                <li>
+                                    <button type="button" @click="selectSupplier(s.id)"
+                                            :class="String(supplier_id) === String(s.id) ? 'bg-brand-600 font-semibold text-white' : 'text-slate-800 hover:bg-slate-50'"
+                                            class="flex w-full items-center justify-between px-3 py-2 text-left text-xs">
+                                        <span>
+                                            <span x-text="s.name"></span>
+                                            <span x-show="s.company_name" class="ml-1 opacity-75" x-text="`(${s.company_name})`"></span>
+                                        </span>
+                                        <span class="font-mono text-[11px]"
+                                              :class="String(supplier_id) === String(s.id) ? 'text-brand-100' : 'text-slate-400'"
+                                              x-text="s.phone || ''"></span>
+                                    </button>
+                                </li>
+                            </template>
+                            <li x-show="filteredSuppliers.length === 0" class="px-3 py-3 text-center text-xs text-slate-400">
+                                No supplier found.
+                                @can('suppliers.create')
+                                    <button type="button" @click="openSupplierModal(supplierSearch.trim())"
+                                            class="mt-1.5 block w-full rounded-md bg-brand-50 py-1.5 font-semibold text-brand-700 hover:bg-brand-100">
+                                        + Quick Add "<span x-text="supplierSearch.trim()"></span>"
+                                    </button>
+                                @endcan
+                            </li>
+                        </ul>
+                    </div>
+
                     <x-input-error :messages="$errors->get('supplier_id')" class="mt-1.5" />
                 </div>
 
@@ -277,5 +406,59 @@
                 </div>
             </div>
         </div>
+
+        {{-- Quick Add Supplier Modal --}}
+        @can('suppliers.create')
+            <div x-cloak x-show="supplierModalOpen" @keydown.escape.window="supplierModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+                <div x-show="supplierModalOpen" x-transition.opacity @click="supplierModalOpen = false" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+
+                <div x-show="supplierModalOpen" x-transition class="relative z-10 w-full max-w-md overflow-hidden rounded-xl bg-white shadow-2xl">
+                    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+                        <h3 class="text-base font-semibold text-slate-900">Quick Add Supplier</h3>
+                        <button type="button" @click="supplierModalOpen = false" class="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                            <x-icon name="x" class="h-5 w-5" />
+                        </button>
+                    </div>
+
+                    <div class="space-y-4 p-5">
+                        <div x-show="supplierError" x-cloak class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700" x-text="supplierError"></div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700">Supplier Name *</label>
+                            <input type="text" x-model="newSupplier.name" @keydown.enter.prevent="saveQuickSupplier()"
+                                   placeholder="e.g. Ceylon Fabrics"
+                                   class="mt-1 block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700">Company Name</label>
+                            <input type="text" x-model="newSupplier.company_name" @keydown.enter.prevent="saveQuickSupplier()"
+                                   placeholder="Optional company name"
+                                   class="mt-1 block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700">Phone</label>
+                            <input type="text" x-model="newSupplier.phone" @keydown.enter.prevent="saveQuickSupplier()"
+                                   placeholder="e.g. 011-2345678"
+                                   class="mt-1 block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700">Address</label>
+                            <textarea rows="2" x-model="newSupplier.address" placeholder="Optional address"
+                                      class="mt-1 block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3.5">
+                        <button type="button" @click="supplierModalOpen = false" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
+                        <button type="button" @click="saveQuickSupplier()" :disabled="savingSupplier"
+                                class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500 disabled:opacity-50"
+                                x-text="savingSupplier ? 'Saving...' : 'Save & Select'"></button>
+                    </div>
+                </div>
+            </div>
+        @endcan
     </form>
 </x-app-layout>

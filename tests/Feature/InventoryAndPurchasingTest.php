@@ -231,28 +231,15 @@ class InventoryAndPurchasingTest extends TestCase
         $purchase = Purchase::firstOrFail();
         $payment = SupplierPayment::firstOrFail();
 
-        // Manager forbidden from reversing payment or deleting purchase
+        // Manager forbidden from reversing payment; purchase deletion is disabled for everyone (405)
         $this->actingAs($this->manager)->delete(route('supplier-payments.destroy', $payment))->assertForbidden();
-        $this->actingAs($this->manager)->delete(route('purchases.destroy', $purchase))->assertForbidden();
+        $this->actingAs($this->admin)->delete("/inventory/purchases/{$purchase->id}")->assertMethodNotAllowed();
 
         // Admin reverses payment -> purchase becomes unpaid, synced expense removed
         $this->actingAs($this->admin)->delete(route('supplier-payments.destroy', $payment))->assertRedirect();
         $this->assertDatabaseMissing('supplier_payments', ['id' => $payment->id]);
         $this->assertSame(0, Expense::where('reference_type', 'supplier_payment')->where('reference_id', $payment->id)->count());
         $this->assertSame(PaymentStatus::Unpaid, $purchase->fresh()->payment_status);
-
-        // Admin deletes purchase -> stock reversed back to 0 via immutable PurchaseReturn movement
-        $this->actingAs($this->admin)->delete(route('purchases.destroy', $purchase))->assertRedirect(route('purchases.index'));
-        $this->assertSoftDeleted('purchases', ['id' => $purchase->id]);
-        $this->assertEquals(0.0, (float) $zipper->fresh()->current_stock);
-        $this->assertDatabaseHas('stock_movements', [
-            'item_type' => 'raw_material',
-            'item_id' => $zipper->id,
-            'type' => StockMovementType::PurchaseReturn->value,
-            'direction' => StockDirection::Out->value,
-            'quantity' => 50,
-            'balance_after' => 0,
-        ]);
     }
 
     public function test_supplier_due_report_shows_unpaid_balances_and_filters(): void

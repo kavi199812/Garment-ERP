@@ -93,15 +93,6 @@
                                     <a href="{{ route('sales.print', [$sale, 'format' => 'a4']) }}" target="_blank" title="Print Invoice" class="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-600">
                                         <x-icon name="printer" class="h-4 w-4" />
                                     </a>
-                                    @can('sales.delete')
-                                        <form method="POST" action="{{ route('sales.destroy', $sale) }}" onsubmit="return confirm('Delete invoice {{ $sale->invoice_no }} and restore finished goods stock?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" title="Delete Invoice" class="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600">
-                                                <x-icon name="trash" class="h-4 w-4" />
-                                            </button>
-                                        </form>
-                                    @endcan
                                 </div>
                             </td>
                         </tr>

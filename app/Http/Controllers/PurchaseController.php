@@ -54,7 +54,7 @@ class PurchaseController extends Controller
 
     public function create(PurchaseService $purchaseService): View
     {
-        $suppliers = Supplier::active()->orderBy('name')->get(['id', 'name', 'company_name']);
+        $suppliers = Supplier::active()->orderBy('name')->get(['id', 'name', 'company_name', 'phone']);
         $rawMaterials = RawMaterial::active()
             ->orderBy('name')
             ->get(['id', 'name', 'sku', 'unit', 'current_stock', 'average_cost'])

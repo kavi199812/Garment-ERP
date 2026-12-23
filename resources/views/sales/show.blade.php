@@ -14,15 +14,6 @@
         <a href="{{ route('sales.print', [$sale, 'format' => 'thermal']) }}" target="_blank" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             <x-icon name="printer" class="h-4 w-4" /> 80mm Receipt
         </a>
-        @can('sales.delete')
-            <form method="POST" action="{{ route('sales.destroy', $sale) }}" onsubmit="return confirm('Delete invoice {{ $sale->invoice_no }} and restore stock?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-rose-500">
-                    <x-icon name="trash" class="h-4 w-4" /> Delete
-                </button>
-            </form>
-        @endcan
     </x-slot>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">

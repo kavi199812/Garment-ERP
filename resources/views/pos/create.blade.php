@@ -22,6 +22,8 @@
         search: '',
         cart: [],
         customer_id: '{{ old('customer_id', '') }}',
+        customerDropdownOpen: false,
+        customerSearch: '',
         discount: 0,
         payment_method: 'cash',
         paid_amount: 0,
@@ -81,10 +83,30 @@
             this.paid_amount = 0;
             this.paidTouched = true;
         },
-        openCustomerModal() {
+        openCustomerModal(prefillName = '') {
             this.customerError = '';
-            this.newCustomer = { name: '', phone: '', address: '' };
+            this.customerDropdownOpen = false;
+            this.newCustomer = { name: prefillName, phone: '', address: '' };
             this.customerModalOpen = true;
+        },
+        get selectedCustomerLabel() {
+            if (!this.customer_id) return 'Walk-in Customer (Cash / Full Payment Only)';
+            const c = this.customers.find(x => String(x.id) === String(this.customer_id));
+            if (!c) return 'Walk-in Customer (Cash / Full Payment Only)';
+            return c.phone ? `${c.name} (${c.phone})` : c.name;
+        },
+        get filteredCustomers() {
+            const q = this.customerSearch.trim().toLowerCase();
+            if (!q) return this.customers;
+            return this.customers.filter(c =>
+                c.name.toLowerCase().includes(q) ||
+                (c.phone && c.phone.toLowerCase().includes(q))
+            );
+        },
+        selectCustomer(id) {
+            this.customer_id = id ? String(id) : '';
+            this.customerDropdownOpen = false;
+            this.customerSearch = '';
         },
         async saveQuickCustomer() {
             this.customerError = '';
@@ -239,7 +261,7 @@
 
             {{-- Customer & Payment Controls --}}
             <div class="space-y-3 border-t border-slate-200 bg-slate-50/70 p-5 text-sm">
-                <div>
+                <div class="relative" @click.outside="customerDropdownOpen = false">
                     <div class="mb-1 flex items-center justify-between">
                         <label class="text-xs font-medium text-slate-600">Customer <span class="text-slate-400">(Required for Credit Sale)</span></label>
                         @can('customers.manage')
@@ -249,14 +271,67 @@
                             </button>
                         @endcan
                     </div>
-                    <select name="customer_id" x-model="customer_id"
+
+                    <input type="hidden" name="customer_id" :value="customer_id">
+
+                    {{-- Select2-style trigger button --}}
+                    <button type="button"
+                            @click="customerDropdownOpen = !customerDropdownOpen; if (customerDropdownOpen) $nextTick(() => $refs.customerSearchInput?.focus())"
                             :class="walkInCreditBlocked ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-300'"
-                            class="w-full rounded-lg text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
-                        <option value="">Walk-in Customer (Cash / Full Payment Only)</option>
-                        <template x-for="c in customers" :key="c.id">
-                            <option :value="String(c.id)" x-text="c.phone ? `${c.name} (${c.phone})` : c.name"></option>
-                        </template>
-                    </select>
+                            class="flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 text-left text-sm shadow-sm hover:border-slate-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                        <span class="truncate" :class="customer_id ? 'font-medium text-slate-900' : 'text-slate-600'" x-text="selectedCustomerLabel"></span>
+                        <span class="flex shrink-0 items-center gap-1">
+                            <span x-show="customer_id" @click.stop="selectCustomer('')" title="Clear to Walk-in"
+                                  class="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                                <x-icon name="x" class="h-3.5 w-3.5" />
+                            </span>
+                            <x-icon name="chevron-down" class="h-4 w-4 text-slate-400 transition-transform" x-bind:class="customerDropdownOpen && 'rotate-180'" />
+                        </span>
+                    </button>
+
+                    {{-- Searchable dropdown panel --}}
+                    <div x-cloak x-show="customerDropdownOpen" x-transition
+                         class="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+                        <div class="border-b border-slate-100 p-2">
+                            <div class="relative">
+                                <x-icon name="search" class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                <input x-ref="customerSearchInput" type="text" x-model="customerSearch"
+                                       placeholder="Search customer by name or phone..."
+                                       class="w-full rounded-md border-slate-300 py-1.5 pl-8 pr-2 text-xs shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                            </div>
+                        </div>
+
+                        <ul class="max-h-52 divide-y divide-slate-50 overflow-y-auto py-1 text-sm">
+                            <li x-show="!customerSearch.trim() || 'walk-in customer'.includes(customerSearch.trim().toLowerCase())">
+                                <button type="button" @click="selectCustomer('')"
+                                        :class="!customer_id ? 'bg-brand-50 font-semibold text-brand-700' : 'text-slate-600 hover:bg-slate-50'"
+                                        class="flex w-full items-center justify-between px-3 py-2 text-left text-xs">
+                                    <span>Walk-in Customer (Cash / Full Payment Only)</span>
+                                </button>
+                            </li>
+                            <template x-for="c in filteredCustomers" :key="c.id">
+                                <li>
+                                    <button type="button" @click="selectCustomer(c.id)"
+                                            :class="String(customer_id) === String(c.id) ? 'bg-brand-600 font-semibold text-white' : 'text-slate-800 hover:bg-slate-50'"
+                                            class="flex w-full items-center justify-between px-3 py-2 text-left text-xs">
+                                        <span x-text="c.name"></span>
+                                        <span class="font-mono text-[11px]"
+                                              :class="String(customer_id) === String(c.id) ? 'text-brand-100' : 'text-slate-400'"
+                                              x-text="c.phone || ''"></span>
+                                    </button>
+                                </li>
+                            </template>
+                            <li x-show="filteredCustomers.length === 0" class="px-3 py-3 text-center text-xs text-slate-400">
+                                No customer found.
+                                @can('customers.manage')
+                                    <button type="button" @click="openCustomerModal(customerSearch.trim())"
+                                            class="mt-1.5 block w-full rounded-md bg-brand-50 py-1.5 font-semibold text-brand-700 hover:bg-brand-100">
+                                        + Quick Add "<span x-text="customerSearch.trim()"></span>"
+                                    </button>
+                                @endcan
+                            </li>
+                        </ul>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">

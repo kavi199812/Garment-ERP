@@ -130,16 +130,6 @@
                                        class="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-brand-600">
                                         <x-icon name="printer" class="h-4 w-4" />
                                     </a>
-                                    @can('purchases.delete')
-                                        <form method="POST" action="{{ route('purchases.destroy', $purchase) }}"
-                                              onsubmit="return confirm('Delete purchase {{ $purchase->reference_no }}? This will reverse stock and linked payments/expenses.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" title="Delete Purchase" class="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600">
-                                                <x-icon name="trash" class="h-4 w-4" />
-                                            </button>
-                                        </form>
-                                    @endcan
                                 </div>
                             </td>
                         </tr>

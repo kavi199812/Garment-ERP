@@ -116,7 +116,7 @@ class AuditLogTest extends TestCase
         $this->assertDatabaseHas('activity_log', ['log_name' => 'auth', 'event' => 'login_password', 'causer_id' => $this->superAdmin->id]);
     }
 
-    public function test_sensitive_sale_deletion_logs_invoice_details(): void
+    public function test_sale_creation_is_logged_and_sale_deletion_is_disabled(): void
     {
         $shirt = FinishedProduct::create([
             'name' => 'Denim Jacket', 'sku' => 'FG-DJ-1', 'unit' => 'piece', 'selling_price' => 3000, 'reorder_level' => 2,
@@ -130,12 +130,12 @@ class AuditLogTest extends TestCase
         ]);
 
         $sale = Sale::firstOrFail();
-        $this->actingAs($this->superAdmin)->delete(route('sales.destroy', $sale))->assertRedirect();
-
         $this->assertDatabaseHas('activity_log', [
             'log_name' => 'sales',
-            'event' => 'deleted',
-            'description' => "Deleted Sale Invoice #{$sale->invoice_no} (Total: 6,000.00)",
+            'event' => 'created',
+            'subject_id' => $sale->id,
         ]);
+
+        $this->actingAs($this->superAdmin)->delete("/sales/invoices/{$sale->id}")->assertMethodNotAllowed();
     }
 }
