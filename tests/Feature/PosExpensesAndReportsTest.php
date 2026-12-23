@@ -71,6 +71,25 @@ class PosExpensesAndReportsTest extends TestCase
             ])
             ->assertSessionHasErrors('items.0.quantity');
 
+        // Reject credit/partial sale for Walk-in Customer (no customer_id)
+        $this->actingAs($this->manager)
+            ->post(route('pos.store'), [
+                'customer_id' => null,
+                'payment_method' => 'cash',
+                'paid_amount' => 0,
+                'items' => [['finished_product_id' => $shirt->id, 'quantity' => 1, 'unit_price' => 1000]],
+            ])
+            ->assertSessionHasErrors('customer_id');
+
+        // Quick Add Customer via POS AJAX JSON returns 201
+        $this->actingAs($this->manager)
+            ->postJson(route('customers.store'), [
+                'name' => 'Quick POS Buyer',
+                'phone' => '077-5550000',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('name', 'Quick POS Buyer');
+
         // Valid POS sale: 5 shirts @ 1000 - 200 discount = 4800 total, 2000 paid -> partial (2800 due)
         $this->actingAs($this->manager)
             ->post(route('pos.store'), [

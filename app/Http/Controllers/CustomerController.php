@@ -38,9 +38,17 @@ class CustomerController extends Controller
         return view('customers.create');
     }
 
-    public function store(StoreCustomerRequest $request): RedirectResponse
+    public function store(StoreCustomerRequest $request): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $customer = Customer::create($request->validated());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $customer->id,
+                'name' => $customer->name,
+                'phone' => $customer->phone,
+            ], 201);
+        }
 
         return redirect()
             ->route('customers.show', $customer)

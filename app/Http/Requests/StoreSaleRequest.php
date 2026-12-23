@@ -63,13 +63,16 @@ class StoreSaleRequest extends FormRequest
             $products = FinishedProduct::whereIn('id', $ids)->get()->keyBy('id');
 
             $totals = [];
+            $subtotal = 0.0;
             foreach ($items as $idx => $row) {
                 $id = $row['finished_product_id'] ?? null;
                 $qty = (float) ($row['quantity'] ?? 0);
+                $price = (float) ($row['unit_price'] ?? 0);
                 if (! $id || $qty <= 0 || ! $products->has($id)) {
                     continue;
                 }
 
+                $subtotal += round($qty * $price, 2);
                 $totals[$id] = ($totals[$id] ?? 0.0) + $qty;
                 $product = $products->get($id);
                 $available = (float) $product->current_stock;
@@ -80,6 +83,16 @@ class StoreSaleRequest extends FormRequest
                         "Quantity for {$product->name} exceeds available stock ({$available})."
                     );
                 }
+            }
+
+            $grandTotal = round(max(0, $subtotal - (float) $this->input('discount', 0) + (float) $this->input('tax', 0)), 2);
+            $paid = round((float) $this->input('paid_amount', 0), 2);
+
+            if ($paid < $grandTotal && ! $this->filled('customer_id')) {
+                $validator->errors()->add(
+                    'customer_id',
+                    'Credit or partial sales cannot be issued to Walk-in Customers. Please select or add a customer.'
+                );
             }
         });
     }
