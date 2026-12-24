@@ -306,4 +306,56 @@ class AiAssistantTest extends TestCase
                 && $msgs[2]['content'] === 'Mata salli denna thiyana customersla innwada?';
         });
     }
+
+    public function test_zero_argument_tool_encodes_empty_input_as_json_object_not_array(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('Super Admin');
+
+        $material = new RawMaterial;
+        $material->forceFill([
+            'name' => 'Thread Cone',
+            'sku' => 'RM-THR-01',
+            'unit' => 'piece',
+            'current_stock' => 2,
+            'reorder_level' => 10,
+        ])->save();
+
+        Http::fake([
+            'https://api.anthropic.com/v1/messages' => Http::sequence()
+                ->push([
+                    'id' => 'msg_low_1',
+                    'stop_reason' => 'tool_use',
+                    'content' => [
+                        [
+                            'type' => 'tool_use',
+                            'id' => 'toolu_low_1',
+                            'name' => 'get_low_stock_materials',
+                            'input' => [],
+                        ],
+                    ],
+                ], 200)
+                ->push([
+                    'id' => 'msg_low_2',
+                    'stop_reason' => 'end_turn',
+                    'content' => [
+                        ['type' => 'text', 'text' => 'Thread Cone low stock eke thiyanawa (2 pcs).'],
+                    ],
+                ], 200),
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('ai-assistant.send'), [
+                'message' => 'Qty adu monawageda?',
+            ])
+            ->assertOk()
+            ->assertJsonPath('assistant_message.content', 'Thread Cone low stock eke thiyanawa (2 pcs).');
+
+        Http::assertSent(function ($request) {
+            // Raw JSON body on the 2nd request must contain `"input":{}` (object), NOT `"input":[]` (array)
+            return str_contains($request->body(), '"tool_use"')
+                && str_contains($request->body(), '"input":{}')
+                && ! str_contains($request->body(), '"input":[]');
+        });
+    }
 }

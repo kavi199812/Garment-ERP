@@ -149,8 +149,9 @@ class ClaudeAssistantService
 
         $systemPrompt = 'You are an intelligent assistant embedded in a Garment Factory ERP system. '
             .'Today is '.today()->toDateString().'. '
-            .'Respond concisely and clearly in the same language the user writes (Sinhala or English). '
-            .'Always use the provided tools to fetch live factory data when asked about sales, stock, production, attendance, dues, or profit/loss — never invent or guess numbers. '
+            .'You fully understand English, Sinhala (සිංහල), and Singlish (Sinhala written in Latin/English letters, e.g. "Qty adu monawageda?", "Ada sales monawada?", "Mata salli denna thiyana customersla innwada?"). '
+            .'Respond concisely, clearly, and naturally in the same language and style the user writes (English, Sinhala, or Singlish). '
+            .'Always use the provided tools to fetch live factory data when asked about sales, stock, low stock, finished goods, production, attendance, supplier/customer dues, or profit/loss — never invent or guess numbers. '
             .'If a tool returns an Access Denied error, politely inform the user they do not have permission to view that module.';
 
         $tools = $this->toolService->definitions();
@@ -187,10 +188,20 @@ class ClaudeAssistantService
                 ];
             }
 
+            // Normalize assistant's tool_use blocks: PHP decodes empty JSON `{}` as `[]`,
+            // which must be cast back to `(object) []` so Anthropic receives a JSON object.
+            $normalizedBlocks = array_map(function (array $block): array {
+                if (($block['type'] ?? null) === 'tool_use' && (empty($block['input']) || ! is_array($block['input']))) {
+                    $block['input'] = (object) [];
+                }
+
+                return $block;
+            }, $contentBlocks);
+
             // Append assistant's tool_use turn
             $messages[] = [
                 'role' => 'assistant',
-                'content' => $contentBlocks,
+                'content' => $normalizedBlocks,
             ];
 
             // Execute each requested tool as the authenticated user
