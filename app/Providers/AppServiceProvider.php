@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\AiConversation;
 use App\Models\Attendance;
 use App\Models\Customer;
 use App\Models\DailyProduction;
@@ -61,6 +62,7 @@ class AppServiceProvider extends ServiceProvider
             'expense_category' => ExpenseCategory::class,
             'role' => \Spatie\Permission\Models\Role::class,
             'permission' => \Spatie\Permission\Models\Permission::class,
+            'ai_conversation' => AiConversation::class,
         ]);
 
         // Catch N+1 queries, silently discarded attributes, etc. during development.

@@ -84,4 +84,11 @@ return [
             ['label' => 'DB & Maintenance', 'route' => 'system.maintenance.index', 'active' => 'system.maintenance.*', 'role' => 'Super Admin'],
         ],
     ],
+    [
+        'label' => 'Settings',
+        'icon' => 'cog',
+        'children' => [
+            ['label' => 'AI Assistant', 'route' => 'settings.ai-assistant.edit', 'active' => 'settings.ai-assistant.*', 'can' => 'settings.manage'],
+        ],
+    ],
 ];

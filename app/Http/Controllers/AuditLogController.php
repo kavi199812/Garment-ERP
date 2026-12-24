@@ -23,6 +23,8 @@ class AuditLogController extends Controller
         'payroll' => 'HR & Payroll',
         'expenses' => 'Expenses',
         'users' => 'Users & Roles',
+        'settings' => 'Settings',
+        'ai_assistant' => 'AI Assistant',
     ];
 
     public const EVENTS = [
@@ -39,6 +41,7 @@ class AuditLogController extends Controller
         'biometric_sync' => 'Biometric Sync',
         'csv_import' => 'CSV Import',
         'security_updated' => 'Security Updated',
+        'ai_query' => 'AI Query',
     ];
 
     public function index(Request $request, ReportService $reportService): View|StreamedResponse

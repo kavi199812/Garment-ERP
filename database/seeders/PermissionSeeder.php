@@ -85,6 +85,10 @@ class PermissionSeeder extends Seeder
             'roles.manage' => 'Manage Roles & Permissions',
             'users.manage' => 'Manage User Accounts & PINs',
             'audit_logs.view' => 'View Audit & Activity Logs (Read-Only)',
+            'settings.manage' => 'Manage System & AI Assistant Settings',
+        ],
+        'AI Assistant' => [
+            'ai_assistant.use' => 'Use AI Assistant',
         ],
     ];
 

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AiAssistantController;
+use App\Http\Controllers\AiSettingsController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CustomerController;
@@ -39,6 +41,19 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/pin', [ProfileController::class, 'updatePin'])->name('profile.pin.update');
+
+    /*
+    |--------------------------------------------------------------------------
+    | AI Assistant (Anthropic Claude + Tool Calling)
+    |--------------------------------------------------------------------------
+    */
+
+    Route::prefix('ai-assistant')->name('ai-assistant.')->middleware('permission:ai_assistant.use')->group(function () {
+        Route::get('/', [AiAssistantController::class, 'index'])->name('index');
+        Route::get('/conversations/{conversation}', [AiAssistantController::class, 'show'])->name('conversations.show');
+        Route::post('/send', [AiAssistantController::class, 'send'])->name('send');
+        Route::delete('/conversations/{conversation}', [AiAssistantController::class, 'destroy'])->name('conversations.destroy');
+    });
 
     /*
     |--------------------------------------------------------------------------
@@ -261,6 +276,13 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('admin/audit-logs', [AuditLogController::class, 'index'])
         ->middleware('permission:audit_logs.view')
         ->name('audit-logs.index');
+
+    // System Settings: AI Assistant Configuration
+    Route::prefix('settings/ai-assistant')->name('settings.ai-assistant.')->middleware('permission:settings.manage')->group(function () {
+        Route::get('/', [AiSettingsController::class, 'edit'])->name('edit');
+        Route::put('/', [AiSettingsController::class, 'update'])->name('update');
+        Route::post('/test', [AiSettingsController::class, 'testConnection'])->name('test');
+    });
 
     // Super Admin Only: Database & System Maintenance (no SSH required)
     Route::prefix('admin/maintenance')->name('system.maintenance.')->middleware('role:Super Admin')->group(function () {
