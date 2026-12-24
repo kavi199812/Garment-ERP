@@ -263,4 +263,47 @@ class AiAssistantTest extends TestCase
 
         RateLimiter::clear($key);
     }
+
+    public function test_multi_turn_conversation_sends_messages_in_chronological_order(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('Super Admin');
+
+        $conversation = AiConversation::create([
+            'user_id' => $admin->id,
+            'title' => 'Ada sales monawada?',
+        ]);
+
+        $conversation->messages()->create(['role' => 'user', 'content' => 'Ada sales monawada?', 'created_at' => now()->subMinutes(2)]);
+        $conversation->messages()->create(['role' => 'assistant', 'content' => 'Today sales are Rs. 0.00.', 'created_at' => now()->subMinute()]);
+
+        Http::fake([
+            'https://api.anthropic.com/v1/messages' => Http::response([
+                'id' => 'msg_turn_2',
+                'stop_reason' => 'end_turn',
+                'content' => [
+                    ['type' => 'text', 'text' => 'Here are the customers with dues.'],
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('ai-assistant.send'), [
+                'conversation_id' => $conversation->id,
+                'message' => 'Mata salli denna thiyana customersla innwada?',
+            ])
+            ->assertOk()
+            ->assertJsonPath('assistant_message.content', 'Here are the customers with dues.');
+
+        Http::assertSent(function ($request) {
+            $msgs = $request->data()['messages'] ?? [];
+
+            return count($msgs) === 3
+                && $msgs[0]['role'] === 'user'
+                && $msgs[0]['content'] === 'Ada sales monawada?'
+                && $msgs[1]['role'] === 'assistant'
+                && $msgs[2]['role'] === 'user'
+                && $msgs[2]['content'] === 'Mata salli denna thiyana customersla innwada?';
+        });
+    }
 }

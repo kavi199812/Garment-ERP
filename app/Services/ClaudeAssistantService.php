@@ -124,18 +124,28 @@ class ClaudeAssistantService
             throw new RuntimeException('The AI Assistant is not configured yet. Please ask an administrator to add an Anthropic API key in Settings > AI Assistant.');
         }
 
-        // Load recent conversation history (last 20 messages)
-        $messages = $conversation->messages()
-            ->latest('id')
+        // Load recent conversation history (last 20 messages) in true chronological order.
+        // Use reorder() so the relation's default `orderBy('id')` does not override `latest('id')`.
+        $rawMessages = $conversation->messages()
+            ->reorder('id', 'desc')
             ->limit(20)
             ->get()
             ->reverse()
-            ->values()
-            ->map(fn ($m) => [
-                'role' => $m->role,
-                'content' => $m->content,
-            ])
-            ->all();
+            ->values();
+
+        // Merge any consecutive same-role messages (e.g., if a previous turn failed before saving an assistant reply)
+        $messages = [];
+        foreach ($rawMessages as $m) {
+            $lastIndex = count($messages) - 1;
+            if ($lastIndex >= 0 && $messages[$lastIndex]['role'] === $m->role) {
+                $messages[$lastIndex]['content'] .= "\n\n".$m->content;
+            } else {
+                $messages[] = [
+                    'role' => $m->role,
+                    'content' => $m->content,
+                ];
+            }
+        }
 
         $systemPrompt = 'You are an intelligent assistant embedded in a Garment Factory ERP system. '
             .'Today is '.today()->toDateString().'. '
