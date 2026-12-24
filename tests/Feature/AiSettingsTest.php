@@ -46,7 +46,7 @@ class AiSettingsTest extends TestCase
             ->put(route('settings.ai-assistant.update'), [
                 'ai_enabled' => '1',
                 'anthropic_api_key' => $secretKey,
-                'anthropic_model_preset' => 'claude-3-7-sonnet-latest',
+                'anthropic_model_preset' => 'claude-sonnet-4-6',
                 'ai_rate_limit_per_minute' => 15,
             ])
             ->assertRedirect(route('settings.ai-assistant.edit'))
@@ -87,20 +87,20 @@ class AiSettingsTest extends TestCase
             ->put(route('settings.ai-assistant.update'), [
                 'ai_enabled' => '1',
                 'anthropic_api_key' => '',
-                'anthropic_model_preset' => 'claude-3-5-haiku-latest',
+                'anthropic_model_preset' => 'claude-haiku-4-5-20251001',
                 'ai_rate_limit_per_minute' => 25,
             ])
             ->assertRedirect(route('settings.ai-assistant.edit'));
 
         $this->assertSame($secretKey, Setting::getValue('anthropic_api_key'));
-        $this->assertSame('claude-3-5-haiku-latest', Setting::getValue('anthropic_model'));
+        $this->assertSame('claude-haiku-4-5-20251001', Setting::getValue('anthropic_model'));
 
         // Clear key option removes saved DB key
         $this->actingAs($admin)
             ->put(route('settings.ai-assistant.update'), [
                 'ai_enabled' => '1',
                 'clear_api_key' => '1',
-                'anthropic_model_preset' => 'claude-3-5-haiku-latest',
+                'anthropic_model_preset' => 'claude-haiku-4-5-20251001',
                 'ai_rate_limit_per_minute' => 25,
             ])
             ->assertRedirect(route('settings.ai-assistant.edit'));
@@ -137,7 +137,7 @@ class AiSettingsTest extends TestCase
         $admin->assignRole('Super Admin');
 
         Setting::setValue('anthropic_api_key', 'sk-ant-db-key-9999', 'ai_assistant', true);
-        Setting::setValue('anthropic_model', 'claude-3-5-haiku-latest', 'ai_assistant', false);
+        Setting::setValue('anthropic_model', 'claude-haiku-4-5-20251001', 'ai_assistant', false);
 
         Http::fake([
             'https://api.anthropic.com/v1/messages' => Http::response([
@@ -150,11 +150,11 @@ class AiSettingsTest extends TestCase
             ->postJson(route('settings.ai-assistant.test'))
             ->assertOk()
             ->assertJsonPath('ok', true)
-            ->assertJsonPath('model', 'claude-3-5-haiku-latest');
+            ->assertJsonPath('model', 'claude-haiku-4-5-20251001');
 
         Http::assertSent(function ($request) {
             return $request->hasHeader('x-api-key', 'sk-ant-db-key-9999')
-                && ($request->data()['model'] ?? null) === 'claude-3-5-haiku-latest';
+                && ($request->data()['model'] ?? null) === 'claude-haiku-4-5-20251001';
         });
     }
 }

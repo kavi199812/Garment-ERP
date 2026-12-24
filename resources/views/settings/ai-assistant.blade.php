@@ -126,7 +126,7 @@
                                id="anthropic_model_custom"
                                name="anthropic_model_custom"
                                value="{{ old('anthropic_model_custom', $isCustomModel ? $currentModel : '') }}"
-                               placeholder="e.g., claude-3-5-sonnet-20241022"
+                               placeholder="e.g., claude-sonnet-4-6"
                                class="block w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20">
                         @error('anthropic_model_custom')
                             <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>

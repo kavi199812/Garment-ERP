@@ -13,9 +13,9 @@ class AiSettingsController extends Controller
 {
     /** @var array<string, string> */
     public const PRESET_MODELS = [
-        'claude-3-5-sonnet-latest' => 'Claude 3.5 Sonnet (Latest — Recommended)',
-        'claude-3-5-haiku-latest' => 'Claude 3.5 Haiku (Fast & Cost-Effective)',
-        'claude-3-7-sonnet-latest' => 'Claude 3.7 Sonnet (Advanced Reasoning)',
+        'claude-sonnet-4-6' => 'Claude Sonnet 4.6 (Recommended)',
+        'claude-haiku-4-5-20251001' => 'Claude Haiku 4.5 (Fast & Cost-Effective)',
+        'claude-opus-4-6' => 'Claude Opus 4.6 (Most Capable)',
         'claude-sonnet-4-20250514' => 'Claude Sonnet 4',
     ];
 

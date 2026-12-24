@@ -34,7 +34,7 @@ class ClaudeAssistantService
     {
         $dbModel = Setting::getValue('anthropic_model');
 
-        return trim((string) ($dbModel ?: config('services.anthropic.model', 'claude-3-5-sonnet-latest')));
+        return trim((string) ($dbModel ?: config('services.anthropic.model', 'claude-sonnet-4-6')));
     }
 
     public function rateLimitPerMinute(): int
