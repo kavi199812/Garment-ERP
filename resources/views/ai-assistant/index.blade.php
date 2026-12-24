@@ -272,7 +272,7 @@
 
     @push('scripts')
     <script>
-        function aiAssistantApp(config) {
+        window.aiAssistantApp = function (config) {
             return {
                 conversations: config.conversations || [],
                 activeConversationId: null,

@@ -51,7 +51,7 @@
                             <span :class="enabled ? 'translate-x-5' : 'translate-x-0'"
                                   class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200"></span>
                         </button>
-                        <input type="checkbox" id="ai_enabled" name="ai_enabled" value="1" x-model="enabled" class="sr-only">
+                        <input type="checkbox" id="ai_enabled" name="ai_enabled" value="1" x-model="enabled" @checked((bool) old('ai_enabled', $aiEnabled)) class="sr-only">
                     </div>
                 </div>
 
@@ -162,7 +162,7 @@
                                 class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60">
                             <span x-show="testing" x-cloak class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-600 border-t-transparent"></span>
                             <x-icon x-show="!testing" name="sparkles" class="h-4 w-4 text-brand-600" />
-                            <span x-text="testing ? 'Testing...' : 'Test Connection'"></span>
+                            <span x-text="testing ? 'Testing...' : 'Test Connection'">Test Connection</span>
                         </button>
 
                         <template x-if="testResult">
@@ -185,7 +185,7 @@
 
     @push('scripts')
     <script>
-        function aiSettingsApp(config) {
+        window.aiSettingsApp = function (config) {
             return {
                 enabled: config.enabled,
                 modelPreset: config.modelPreset,

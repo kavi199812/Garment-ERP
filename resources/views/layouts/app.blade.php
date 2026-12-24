@@ -50,5 +50,7 @@
                 &copy; {{ now()->year }} {{ config('app.name') }} &middot; Internal use only
             </footer>
         </div>
+
+        @stack('scripts')
     </body>
 </html>
